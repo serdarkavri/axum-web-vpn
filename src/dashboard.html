@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Axum Web-VPN Yönetim Paneli</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 2rem; }
+    .container { max-width: 900px; margin: 0 auto; }
+    h1 { font-size: 1.5rem; margin-bottom: 1.5rem; color: #38bdf8; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+    .card { background: #1e293b; padding: 1.25rem; border-radius: 0.75rem; border: 1px solid #334155; }
+    .card-label { font-size: 0.85rem; color: #94a3b8; }
+    .card-val { font-size: 1.5rem; font-weight: 700; margin-top: 0.25rem; }
+    table { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 0.75rem; overflow: hidden; }
+    th, td { padding: 0.85rem 1rem; text-align: left; border-bottom: 1px solid #334155; }
+    th { background: #0f172a; color: #94a3b8; font-size: 0.85rem; text-transform: uppercase; }
+    .empty { text-align: center; color: #64748b; padding: 2rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Axum Web-VPN Yönetim Paneli</h1>
+    <div class="cards">
+      <div class="card"><div class="card-label">Sunucu Tünel IP</div><div class="card-val" id="srv-ip">-</div></div>
+      <div class="card"><div class="card-label">Aktif TUN İstemci</div><div class="card-val" id="peer-cnt">0</div></div>
+      <div class="card"><div class="card-label">Aktif Proxy İstemci</div><div class="card-val" id="proxy-cnt">0</div></div>
+    </div>
+    <table>
+      <thead><tr><th>VPN IP</th><th>Gönderilen (TX)</th><th>Alınan (RX)</th><th>Bağlantı Zamanı</th></tr></thead>
+      <tbody id="peers-body"><tr><td colspan="4" class="empty">Henüz bağlı TUN istemcisi yok</td></tr></tbody>
+    </table>
+  </div>
+  <script>
+    function fmtBytes(b) {
+      if (b < 1024) return b + " B";
+      if (b < 1048576) return (b / 1024).toFixed(1) + " KB";
+      return (b / 1048576).toFixed(2) + " MB";
+    }
+    async function refresh() {
+      try {
+        const res = await fetch("/api/status");
+        const data = await res.json();
+        document.getElementById("srv-ip").textContent = data.server_tun_ip;
+        document.getElementById("peer-cnt").textContent = data.active_peers;
+        document.getElementById("proxy-cnt").textContent = data.active_proxy_clients;
+        const tbody = document.getElementById("peers-body");
+        if (data.peers.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" class="empty">Henüz bağlı TUN istemcisi yok</td></tr>';
+          return;
+        }
+        tbody.innerHTML = data.peers.map(p => `
+          <tr>
+            <td><strong>${p.vpn_ip}</strong></td>
+            <td>${fmtBytes(p.bytes_tx)}</td>
+            <td>${fmtBytes(p.bytes_rx)}</td>
+            <td>${new Date(p.connected_at * 1000).toLocaleTimeString("tr-TR")}</td>
+          </tr>
+        `).join("");
+      } catch (e) {}
+    }
+    refresh();
+    setInterval(refresh, 2000);
+  </script>
+</body>
+</html>
