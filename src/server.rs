@@ -336,8 +336,8 @@ async fn handle_proxy_socket(socket: WebSocket, state: AppState, client_ip: Stri
                                 });
                             }
                             CMD_DATA => {
-                                if let Some(tx) = streams_in.get(&stream_id) {
-                                    let _ = tx.try_send(payload.to_vec());
+                                if let Some(tx) = streams_in.get(&stream_id).map(|r| r.clone()) {
+                                    let _ = tx.send(payload.to_vec()).await;
                                 }
                             }
                             CMD_CLOSE => {

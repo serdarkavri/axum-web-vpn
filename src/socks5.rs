@@ -96,8 +96,8 @@ pub async fn run(
                         if let Some((cmd, stream_id, payload)) = decode_proxy_msg(&pt) {
                             match cmd {
                                 CMD_DATA => {
-                                    if let Some(tx) = streams_in.get(&stream_id) {
-                                        let _ = tx.try_send(payload.to_vec());
+                                    if let Some(tx) = streams_in.get(&stream_id).map(|r| r.clone()) {
+                                        let _ = tx.send(payload.to_vec()).await;
                                     }
                                 }
                                 CMD_CLOSE => {
